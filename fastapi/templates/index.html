@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page_title }}{% if not overview_active %} · {{ app_title }}{% endif %}</title>
+  <link rel="stylesheet" href="/assets/app-kit/app-kit.css">
+  <style>
+    /* The preview has an example avatar, not a session to end. */
+    .preview .dhw-profile-panel form[action="/auth/logout"] { display: none; }
+    .dhw-main > h1 { margin-block-start: 0; }
+  </style>
+</head>
+<body{% if demo_user %} class="preview"{% endif %}>
+  {% with user=user or demo_user %}
+    {% include 'header.html' %}
+  {% endwith %}
+  <main id="inhalt" class="dhw-main">
+    <h1>{{ page_title }}</h1>
+    {% if user %}
+      <p>Angemeldet als {{ user.name }}.</p>
+    {% elif sso_enabled %}
+      <a href="/auth/login">Mit dHW-Konto anmelden</a>
+    {% else %}
+      <p>Lokale Vorschau ohne Anmeldung.</p>
+    {% endif %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+.secrets/
+.venv/
+__pycache__/
+node_modules/
+.svelte-kit/
+build/
+*.pem
+*.key
