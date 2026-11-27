@@ -214,7 +214,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "dhw-app-kit", git = "https://github.com/diehauswirtschaft/app-kit.git?rev=30996725d8ef38d31f2bd564e1f3c406f36eb3d9" },
+    { name = "dhw-app-kit", git = "https://github.com/diehauswirtschaft/app-kit.git?rev=10370e3dc8900c2de704327954c8978af567c631" },
     { name = "fastapi" },
     { name = "jinja2" },
     { name = "python-multipart" },
@@ -224,7 +224,7 @@ requires-dist = [
 [[package]]
 name = "dhw-app-kit"
 version = "0.1.0a9"
-source = { git = "https://github.com/diehauswirtschaft/app-kit.git?rev=30996725d8ef38d31f2bd564e1f3c406f36eb3d9#30996725d8ef38d31f2bd564e1f3c406f36eb3d9" }
+source = { git = "https://github.com/diehauswirtschaft/app-kit.git?rev=10370e3dc8900c2de704327954c8978af567c631#10370e3dc8900c2de704327954c8978af567c631" }
 dependencies = [
     { name = "authlib" },
     { name = "cryptography" },

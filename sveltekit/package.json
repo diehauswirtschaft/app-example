@@ -6,7 +6,7 @@
   "engines": { "node": ">=24" },
   "scripts": { "dev": "vite dev", "build": "vite build", "start": "node build" },
   "dependencies": {
-    "@diehauswirtschaft/app-kit": "https://codeload.github.com/diehauswirtschaft/app-kit/tar.gz/30996725d8ef38d31f2bd564e1f3c406f36eb3d9"
+    "@diehauswirtschaft/app-kit": "https://codeload.github.com/diehauswirtschaft/app-kit/tar.gz/10370e3dc8900c2de704327954c8978af567c631"
   },
   "devDependencies": {
     "@sveltejs/adapter-node": "6.0.6",
