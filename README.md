@@ -53,12 +53,12 @@ für den Seitenabstand. Die Basisstile liegen in app-kit, nicht in den Vorlagen.
 ## 3. Vorschau prüfen
 
 1. Prüfe, ob die Seite „Lokale Vorschau ohne Anmeldung.“ anzeigt.
-2. Prüfe die Kopfzeile: Das Logo führt zu [dHW Start](https://start.dhw.wien/). Der App-Name führt zurück zur Startseite deiner lokalen App. Die drei Tabs „Übersicht“, „Projekte“ und „Berichte“ führen zu Beispielseiten. Öffne das Avatar-Menü „Demo Person“. Es enthält „Mein Profil“ und „Hilfe“. Der Demo-Avatar ist keine Anmeldung.
+2. Prüfe die Kopfzeile: Das Logo führt zu [dHW Start](https://start.dhw.wien/). Der App-Name führt zurück zur Startseite deiner lokalen App. Die drei Tabs „Übersicht“, „Projekte“ und „Berichte“ führen zu Beispielseiten. Öffne das Avatar-Menü „Demo Person“. Es enthält „Mein Profil“ und „Hilfe“. Öffne einen dieser Links. Das Avatar-Menü muss sich schließen. Der Demo-Avatar ist keine Anmeldung.
 3. Ändere die `<h1>` in der genannten Datei und speichere. Prüfe, ob die Änderung im Browser erscheint. Beende den Entwicklungsserver mit `Ctrl+C`.
 
 ## SSO lokal prüfen
 
-Für SSO brauchst du einen genehmigten vertraulichen Client in einer Testumgebung. Für `auth.diehauswirtschaft.at` richtet das Maurice oder die zuständige Administration ein. Verwende die [app-kit-Client-Vorlage](https://github.com/diehauswirtschaft/app-kit/blob/10370e3dc8900c2de704327954c8978af567c631/deploy/keycloak-web-client.template.json) als Referenz. Die Client-ID ist auch die Audience. Die Zulassungsrolle muss im Access-Token enthalten sein. Registriere nur die genaue Redirect-URL `<APP_ORIGIN>/auth/callback`.
+Für SSO brauchst du einen genehmigten vertraulichen Client in einer Testumgebung. Für `auth.diehauswirtschaft.at` richtet das Maurice oder die zuständige Administration ein. Verwende die [app-kit-Client-Vorlage](https://github.com/diehauswirtschaft/app-kit/blob/a3c157e0cfc22a50212421cb6ae4cb5f4a7a25a2/deploy/keycloak-web-client.template.json) als Referenz. Die Client-ID ist auch die Audience. Die Zulassungsrolle muss im Access-Token enthalten sein. Registriere nur die genaue Redirect-URL `<APP_ORIGIN>/auth/callback`.
 
 1. Starte die App hinter einem lokalen HTTPS-Reverse-Proxy für `localhost` oder `127.0.0.1`. Gib keine Callback-URLs oder Tokens an Zugriffslogs weiter.
 2. Setze `APP_MODE=sso`, `APP_ORIGIN` (lokale HTTPS-Origin), `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_ADMISSION_ROLE`, `OIDC_CLIENT_SECRET_FILE` und `OIDC_SESSION_KEY_FILE` in der Prozessumgebung. Die beiden letzten Werte sind Pfade zu privaten Dateien (0400 oder 0600), keine Secrets. Der unabhängige Session-Key ist für FastAPI ein Fernet-Key und für SvelteKit ein 32-Byte-Base64url-Key. Für den SvelteKit-Node-Build setze zusätzlich `ORIGIN` auf denselben Wert wie `APP_ORIGIN`.

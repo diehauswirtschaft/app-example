@@ -6,33 +6,36 @@
   const preview = $derived(!data.ssoEnabled)
   const overview = $derived(data.pathname === '/')
 
-  function addLogoutCsrf(event) {
-    // App-kit's Svelte header owns the logout form; the app supplies its form token.
-    if (data.csrf && event.target instanceof HTMLFormElement &&
-        event.target.getAttribute('action') === '/auth/logout') {
-      event.formData.set('_csrf', data.csrf)
+  function closeAvatarMenuOnLink(wrapper) {
+    // Run after the header's click guard but before SvelteKit intercepts navigation.
+    function close(event) {
+      if (event.defaultPrevented || !(event.target instanceof Element)) return
+      const link = event.target.closest('.dhw-profile-panel a[href]')
+      const menu = link?.closest('details[data-dhw-profile][open]')
+      if (!menu) return
+
+      const restoreFocus = menu.contains(document.activeElement)
+      menu.open = false
+      if (restoreFocus) menu.querySelector('summary')?.focus()
     }
+
+    wrapper.addEventListener('click', close)
+    return () => wrapper.removeEventListener('click', close)
   }
 </script>
 
 <svelte:head><title>{overview ? appTitle : `${data.pageTitle} · ${appTitle}`}</title></svelte:head>
 
-<div class="header-wrapper" class:preview onformdata={addLogoutCsrf}>
+<div class="header-wrapper" class:preview {@attach closeAvatarMenuOnLink}>
   <AppHeader title={appTitle} portalTarget="start" pathname={data.pathname}
     overviewActive={overview} profileActive={data.pathname === '/profil'}
-    moduleNav={tabs} {avatarLinks}
+    moduleNav={tabs} {avatarLinks} logoutFields={data.csrf === null ? undefined : { _csrf: data.csrf }}
     authenticated={preview || data.name !== null} userName={preview ? 'Demo Person' : data.name ?? ''} />
 </div>
 <main id="inhalt" class="dhw-main">
   <h1>{data.pageTitle}</h1>
   {#if data.name !== null}
     <p>Angemeldet als {data.name}.</p>
-    <noscript>
-      <form method="POST" action="/auth/logout">
-        <input type="hidden" name="_csrf" value={data.csrf} />
-        <button type="submit">Hier abmelden</button>
-      </form>
-    </noscript>
   {:else if data.ssoEnabled}
     <a href="/auth/login" data-sveltekit-reload>Mit dHW-Konto anmelden</a>
   {:else}
