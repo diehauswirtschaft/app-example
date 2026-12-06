@@ -2,6 +2,7 @@
 .env.*
 !.env.example
 .secrets/
+.session-data/
 .venv/
 __pycache__/
 node_modules/

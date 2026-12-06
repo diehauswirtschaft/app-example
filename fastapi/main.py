@@ -1,6 +1,5 @@
-from os import environ
+from contextlib import asynccontextmanager
 from pathlib import Path
-from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Form, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -9,7 +8,7 @@ from jinja2 import ChoiceLoader, Environment, FileSystemLoader, PackageLoader, s
 from app_kit import brand_logo_svg, design_css, shell_asset, user_initials
 from app_kit.auth import AuthError, AuthUnavailable, OIDC, OIDCSettings
 from app_kit.header_navigation import header_navigation
-from demo_store import DemoStore
+from sessions import open_store, required
 
 
 APP_TITLE = "FastAPI-Beispiel"
@@ -23,30 +22,41 @@ AVATAR_LINKS = (
     {"href": "/hilfe", "label": "Hilfe"},
 )
 PAGE_TITLES = {item["href"]: item["label"] for item in (*TABS, *AVATAR_LINKS)}
+PAGE_TITLES["/geschuetzt"] = "Geschützter Bereich"
 
 
 def local_auth():
-    mode = environ.get("APP_MODE", "preview")
+    mode = required("APP_MODE")
     if mode == "preview":
-        return None
+        return None, None, None
     if mode != "sso":
         raise ValueError("APP_MODE muss preview oder sso sein")
-    origin = environ["APP_ORIGIN"]
-    # AP-01: this example's in-memory store is for local SSO only.
-    if urlsplit(origin).hostname not in {"localhost", "127.0.0.1"}:
-        raise ValueError("Der Demo-Speicher erfordert eine lokale Origin")
-    client_id = environ["OIDC_CLIENT_ID"]
-    role = environ["OIDC_ADMISSION_ROLE"].strip()
-    return OIDC(OIDCSettings(
-        issuer=environ["OIDC_ISSUER"], client_id=client_id, audience=client_id, origin=origin,
-        client_secret_file=Path(environ["OIDC_CLIENT_SECRET_FILE"]),
-        session_key_file=Path(environ["OIDC_SESSION_KEY_FILE"]),
-        admission_roles=frozenset([role]) if role else frozenset(),
-    ), store=DemoStore())
+    client_id = required("OIDC_CLIENT_ID")
+    action_role = required("APP_PROTECTED_ROLE")
+    settings = OIDCSettings(
+        issuer=required("OIDC_ISSUER"), client_id=client_id, audience=client_id,
+        origin=required("APP_ORIGIN"),
+        client_secret_file=Path(required("OIDC_CLIENT_SECRET_FILE")),
+        session_key_file=Path(required("OIDC_SESSION_KEY_FILE")),
+        admission_roles=frozenset([required("OIDC_ADMISSION_ROLE")]),
+    )
+    store, engine = open_store()
+    return OIDC(settings, store=store), engine, action_role
 
 
-auth = local_auth()
-app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+auth, engine, protected_role = local_auth()
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    try:
+        yield
+    finally:
+        if engine is not None:
+            await engine.dispose()
+
+
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.add_exception_handler(AuthError, lambda _request, _error: Response("Anmeldung fehlgeschlagen", 403))
 app.add_exception_handler(AuthUnavailable, lambda _request, _error: Response("Anmeldung derzeit nicht verfügbar", 503))
 views = Environment(
@@ -80,15 +90,40 @@ async def page(request: Request):
     if pathname not in PAGE_TITLES:
         raise HTTPException(404)
     user = await auth.authenticate(request) if auth is not None else None
+    protected = pathname == "/geschuetzt"
+    if protected:
+        if auth is None:
+            raise HTTPException(404)
+        if user is None:
+            return RedirectResponse("/auth/login", status_code=303, headers={"Cache-Control": "no-store"})
+        check_protected_role(user)
     return HTMLResponse(views.get_template("index.html").render(
         app_title=APP_TITLE, page_title=APP_TITLE if pathname == "/" else PAGE_TITLES[pathname],
         user=user, csrf=request.state.csrf if user else "", sso_enabled=auth is not None,
         demo_user={"name": "Demo Person"} if auth is None else None,
-        overview_active=pathname == "/",
+        overview_active=pathname == "/", protected=protected,
         header_nav=header_navigation(
             "start", APP_TITLE, pathname, module_nav=TABS, avatar_links=AVATAR_LINKS,
         ),
     ), headers={"Cache-Control": "no-store"})
+
+
+def check_protected_role(user):
+    # AP-01: admission to sign in does not grant permission to this route.
+    if protected_role not in user.roles:
+        raise HTTPException(403)
+
+
+@app.post("/geschuetzt")
+async def protected_action(request: Request, csrf: str = Form(alias="_csrf")):
+    if auth is None:
+        raise HTTPException(404)
+    user = await auth.authenticate(request)
+    if user is None:
+        raise HTTPException(401)
+    check_protected_role(user)
+    auth.require_csrf(request, csrf)
+    return Response("Geschützte Aktion bestätigt.", media_type="text/plain", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/auth/login")

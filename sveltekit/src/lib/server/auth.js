@@ -1,27 +1,19 @@
 import { OIDC } from '@diehauswirtschaft/app-kit/oidc'
-import { env } from 'node:process'
-import { DemoStore } from './demo-store.js'
+import { openStore, required } from './sessions.js'
 
 function localAuth() {
-  const mode = env.APP_MODE ?? 'preview'
+  const mode = required('APP_MODE')
   if (mode === 'preview') return null
   if (mode !== 'sso') throw new Error('APP_MODE muss preview oder sso sein')
-  function required(name) {
-    if (!env[name]?.trim()) throw new Error(`${name} fehlt`)
-    return env[name]
-  }
   const origin = required('APP_ORIGIN')
-  // AP-01: the in-memory store is for local SSO only.
-  if (!['localhost', '127.0.0.1'].includes(new URL(origin).hostname)) {
-    throw new Error('Der Demo-Speicher erfordert eine lokale Origin')
-  }
+  required('APP_PROTECTED_ROLE')
   const clientId = required('OIDC_CLIENT_ID')
   return new OIDC({
     origin, issuer: required('OIDC_ISSUER'), clientId, audience: clientId,
     clientSecretFile: required('OIDC_CLIENT_SECRET_FILE'),
     sessionKeyFile: required('OIDC_SESSION_KEY_FILE'),
-    admissionRoles: [required('OIDC_ADMISSION_ROLE').trim()],
-  }, { store: new DemoStore() })
+    admissionRoles: [required('OIDC_ADMISSION_ROLE')],
+  }, { store: openStore() })
 }
 
 // Avoid reading secret files at build time.

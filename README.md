@@ -14,7 +14,7 @@ Hier findest du zwei startfertige Vorlagen: [FastAPI](fastapi/) für Python und 
    cd MEINE-APP
    ```
 
-Wenn du nur testen willst, brauchst du kein eigenes GitHub-Repo. Klone nach Veröffentlichung direkt `https://github.com/diehauswirtschaft/app-example.git`. Falls du den lokalen Entwurf schon hast, öffne direkt dessen Ordner `app-example`.
+Wenn du dir die Vorlage nur ansehen willst, klone direkt `https://github.com/diehauswirtschaft/app-example.git`. Du brauchst dafür kein eigenes GitHub-Repo.
 
 ## 2. Lokalen Entwicklungsserver starten
 
@@ -27,7 +27,7 @@ Voraussetzungen: Python 3.13 und `uv`.
 ```sh
 cd fastapi
 uv sync --locked
-uv run --locked uvicorn main:app --host 127.0.0.1 --reload --no-access-log
+APP_MODE=preview uv run --locked uvicorn main:app --host 127.0.0.1 --reload --no-access-log
 ```
 
 Öffne <http://127.0.0.1:8000/>. Bei Änderungen an Python-Dateien lädt der Server automatisch neu. Bei Änderungen an `templates/index.html` lade die Browserseite neu.
@@ -39,7 +39,7 @@ Voraussetzung: Node.js 24.
 ```sh
 cd sveltekit
 npm ci --ignore-scripts
-npm run dev -- --host 127.0.0.1 --strictPort
+APP_MODE=preview npm run dev -- --host 127.0.0.1 --strictPort
 ```
 
 Öffne <http://127.0.0.1:5173/>. Änderungen an `src/routes/[[section]]/+page.svelte` erscheinen beim Speichern im Browser. Einen separaten Build brauchst du erst zum Prüfen des Node-Builds: `npm run build`.
@@ -50,19 +50,35 @@ FastAPI lädt die Styles über `design_css()`. SvelteKit lädt `tokens.css`,
 `header.css` und `base.css` im Hauptlayout. Beide verwenden `<main class="dhw-main">`
 für den Seitenabstand. Die Basisstile liegen in app-kit, nicht in den Vorlagen.
 
-## 3. Vorschau prüfen
+## 3. Eigene App bauen
 
-1. Prüfe, ob die Seite „Lokale Vorschau ohne Anmeldung.“ anzeigt.
-2. Prüfe die Kopfzeile: Das Logo führt zu [dHW Start](https://start.dhw.wien/). Der App-Name führt zurück zur Startseite deiner lokalen App. Die drei Tabs „Übersicht“, „Projekte“ und „Berichte“ führen zu Beispielseiten. Öffne das Avatar-Menü „Demo Person“. Es enthält „Mein Profil“ und „Hilfe“. Öffne einen dieser Links. Das Avatar-Menü muss sich schließen. Der Demo-Avatar ist keine Anmeldung.
-3. Ändere die `<h1>` in der genannten Datei und speichere. Prüfe, ob die Änderung im Browser erscheint. Beende den Entwicklungsserver mit `Ctrl+C`.
+Starte mit der gewählten Vorlage. Passe Titel, Navigation und Beispielseiten an deine App an. Verwende den vorhandenen Seitenrahmen und die Komponenten aus app-kit. Der Avatar „Demo Person“ gehört nur zur Vorschau; er ist keine Anmeldung.
 
-## SSO lokal prüfen
+Wenn du kein SSO brauchst, kannst du ohne Keycloak, Secrets und Sitzungsdatenbank weiterarbeiten. Du musst die SSO-Referenztests von `app-example` nicht wiederholen.
 
-Für SSO brauchst du einen genehmigten vertraulichen Client in einer Testumgebung. Für `auth.diehauswirtschaft.at` richtet das Maurice oder die zuständige Administration ein. Verwende die [app-kit-Client-Vorlage](https://github.com/diehauswirtschaft/app-kit/blob/a3c157e0cfc22a50212421cb6ae4cb5f4a7a25a2/deploy/keycloak-web-client.template.json) als Referenz. Die Client-ID ist auch die Audience. Die Zulassungsrolle muss im Access-Token enthalten sein. Registriere nur die genaue Redirect-URL `<APP_ORIGIN>/auth/callback`.
+## Optional: dHW-Anmeldung für deine App einrichten
 
-1. Starte die App hinter einem lokalen HTTPS-Reverse-Proxy für `localhost` oder `127.0.0.1`. Gib keine Callback-URLs oder Tokens an Zugriffslogs weiter.
-2. Setze `APP_MODE=sso`, `APP_ORIGIN` (lokale HTTPS-Origin), `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_ADMISSION_ROLE`, `OIDC_CLIENT_SECRET_FILE` und `OIDC_SESSION_KEY_FILE` in der Prozessumgebung. Die beiden letzten Werte sind Pfade zu privaten Dateien (0400 oder 0600), keine Secrets. Der unabhängige Session-Key ist für FastAPI ein Fernet-Key und für SvelteKit ein 32-Byte-Base64url-Key. Für den SvelteKit-Node-Build setze zusätzlich `ORIGIN` auf denselben Wert wie `APP_ORIGIN`.
-3. Verwende nur einen Prozess. Die Demo-Stores halten Sessions im Speicher; ein Neustart meldet alle ab. **Nicht deployen:** Für den Betrieb brauchst du einen getesteten gemeinsamen Session-Speicher, eine eigene Berechtigungsprüfung je geschützter Route und eine Abnahme für Login, Refresh und Logout.
+1. Bitte die zuständige Administration um einen vertraulichen Keycloak-Client **für deine App**. Nutze die [Keycloak-Vorlage aus app-kit](https://github.com/diehauswirtschaft/app-kit/blob/34d4baa4d61a95131796e51312d15f5903c19b65/deploy/keycloak-web-client.template.json). Die Client-ID ist auch die Audience. Registriere exakt `<APP_ORIGIN>/auth/callback`. Keycloak muss die benötigten Realm-Rollen im Access-Token ausgeben.
+2. Setze die Werte aus [`.env.example`](.env.example) in der Prozessumgebung. Die App lädt keine `.env` automatisch. Setze `APP_MODE=sso` und `APP_ORIGIN` auf die exakte HTTPS-Origin. Für `npm start` muss `ORIGIN` denselben Wert haben. `OIDC_ADMISSION_ROLE` erlaubt die Anmeldung. `APP_PROTECTED_ROLE` erlaubt zusätzlich den Zugriff auf den Beispielbereich `/geschuetzt`.
+3. Lege Client-Secret und Sitzungsschlüssel in separaten privaten Dateien ab (`0400` oder `0600`). Setze nur die Dateipfade in der Umgebung. FastAPI erwartet einen Fernet-Schlüssel, SvelteKit einen 32-Byte-Base64url-Schlüssel. Halte den Sitzungsschlüssel bei einem Neustart stabil. Verwende nicht den Testclient oder den Sitzungsspeicher von `app-example` für deine App.
+4. Wähle einen Sitzungsspeicher und führe die Migration vor dem ersten Start aus. Die App legt beim Start kein Schema an.
+5. Starte die App hinter einem HTTPS-Reverse-Proxy. Für FastAPI nutze `uv run --locked uvicorn main:app --no-access-log` (für PostgreSQL zusätzlich `--extra postgres` nach `--locked`). Für SvelteKit baue mit `npm run build` und starte mit `npm start`. Protokolliere weder Callback-URLs noch Tokens im Proxy oder in der App.
+
+### SQLite auf einem Host
+
+Setze `SESSION_STORE=sqlite`. Lege ein privates Verzeichnis auf einem lokalen, persistenten Datenträger an, zum Beispiel mit `mkdir -m 700 .session-data`. Setze `SESSION_SQLITE_PATH` auf den Pfad zur Datei in diesem Verzeichnis. Verwende für einen Dienst einen absoluten Pfad. Nutze kein Netzwerk-Dateisystem.
+
+- **FastAPI:** `uv run --locked python -m sessions`
+- **SvelteKit:** `npm run migrate:sessions`
+
+### PostgreSQL für mehrere Instanzen
+
+Setze `SESSION_STORE=postgres`. Setze `SESSION_DATABASE_URL_FILE` auf eine private Datei mit der Verbindungs-URL. FastAPI erwartet eine `postgresql+psycopg://`-URL, SvelteKit eine `postgresql://`-URL. Verwende eine Datenbank oder ein Schema nur für diese App. Führe die Migration mit einer dafür berechtigten DB-Identität aus. Beim Start genügt eine DB-Identität mit Datenzugriff ohne DDL-Rechte.
+
+- **FastAPI:** `uv sync --locked --extra postgres`, dann `uv run --locked --extra postgres python -m sessions`
+- **SvelteKit:** `npm run migrate:sessions`
+
+Die [SSO-Referenzabnahme](docs/sso-abnahme.md) ist für die Wartung von `app-example`, nicht für den Einstieg in eine neue App. Für diese lokale Abnahme verwenden FastAPI und SvelteKit **denselben Testclient nacheinander**, aber getrennte Sitzungsschlüssel und Sitzungsspeicher.
 
 ## App für Start vorschlagen
 
