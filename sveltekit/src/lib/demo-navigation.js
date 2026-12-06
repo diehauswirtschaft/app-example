@@ -13,5 +13,6 @@ export const pageTitles = new Map([
   ...tabs.map(({ href, label }) => [href, label]),
   ...avatarLinks.map(({ href, label }) => [href, label]),
   ['/profil', 'Mein Profil'],
+  ['/geschuetzt', 'Geschützter Bereich'],
   ['/', appTitle]
 ])

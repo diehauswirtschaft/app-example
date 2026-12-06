@@ -2,7 +2,7 @@
   import AppHeader from '@diehauswirtschaft/app-kit/svelte/AppHeader.svelte'
   import { appTitle, avatarLinks, tabs } from '../../lib/demo-navigation.js'
 
-  let { data } = $props()
+  let { data, form } = $props()
   const preview = $derived(!data.ssoEnabled)
   const overview = $derived(data.pathname === '/')
 
@@ -36,6 +36,15 @@
   <h1>{data.pageTitle}</h1>
   {#if data.name !== null}
     <p>Angemeldet als {data.name}.</p>
+    {#if data.isProtected}
+      <form method="POST">
+        <input type="hidden" name="_csrf" value={data.csrf} />
+        <button type="submit">Geschützte Aktion ausführen</button>
+      </form>
+      {#if form?.confirmed}<p>Geschützte Aktion bestätigt.</p>{/if}
+    {:else}
+      <a href="/geschuetzt">Geschützten Bereich öffnen</a>
+    {/if}
   {:else if data.ssoEnabled}
     <a href="/auth/login" data-sveltekit-reload>Mit dHW-Konto anmelden</a>
   {:else}
