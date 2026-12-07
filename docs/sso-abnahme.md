@@ -9,6 +9,32 @@ Diese Anleitung ist für die Wartung von `app-example`. Die Abnahme prüft, ob d
 3. Wähle unterschiedliche Realm-Rollen für die Anmeldung und für `/geschuetzt`. Beide Rollen müssen im Access-Token erscheinen, wenn das Testkonto sie hat. Ein Client-Scope, der nur die Anmelderolle freigibt, reicht für den Positivtest von `/geschuetzt` nicht.
 4. Nutze die [SSO-Konfiguration und die Migrationsbefehle im README](../README.md#optional-dhw-anmeldung-für-deine-app-einrichten). Verwende für die lokale HTTPS-Origin ein vertrauenswürdiges Zertifikat. Proxy und Backend lauschen nur auf Loopback. Prüfe HTTPS ohne TLS-Ausnahme. Protokolliere weder Tokens noch Callback-URLs.
 
+### Testclient per CLI anlegen
+
+Die zuständige Administration kann den Testclient mit
+[`scripts/keycloak-testclient.sh`](../scripts/keycloak-testclient.sh) anlegen.
+Das Skript akzeptiert nur `dhw-dev` und HTTPS auf `localhost` oder `127.0.0.1`.
+Ersetze `ANMELDE_ROLLE` und `GESCHUETZTE_ROLLE` durch die vorhandenen Realm-Rollen:
+
+```bash
+./scripts/keycloak-testclient.sh dhw-app-example-dev https://127.0.0.1:8443 ANMELDE_ROLLE GESCHUETZTE_ROLLE
+```
+
+Ohne Option prüft das Skript lesend in Keycloak. `--offline` zeigt nur den Plan.
+Erst `--apply` und die Bestätigung `dhw-dev/dhw-app-example-dev` erlauben das
+Anlegen. Vorhandene Clients und Rollen bleiben unverändert. Bei einem Abbruch
+den Client in Keycloak prüfen und nicht blind löschen.
+
+Das Skript braucht Bash und `jq`. Es verwendet `kcadm.sh`, Podman oder Docker.
+Mit `KC_RUNTIME=podman` oder `KC_RUNTIME=docker` kannst du die lokale Engine
+wählen; sie nutzt ein per Digest festgelegtes Keycloak-Image. Für die lokale
+CLI kann `KCADM` den Pfad zu `kcadm.sh` setzen. `KC_ADMIN_REALM` setzt bei
+Bedarf den Anmelde-Realm (Standard `master`), nicht den Ziel-Realm.
+
+Rufe das Client-Secret danach in Keycloak unter **Credentials** ab. Das
+Skript gibt keine Schlüssel aus und richtet keine App ein. Die lokalen
+CLI-Tests laufen ohne Keycloak: `python3 -m unittest discover -s tests`.
+
 ## Prüfungen pro Backend
 
 1. **Ohne App-Sitzung:** `/geschuetzt` leitet zur Anmeldung weiter.
