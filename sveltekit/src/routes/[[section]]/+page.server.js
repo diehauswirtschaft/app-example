@@ -1,6 +1,6 @@
 import { error, redirect } from '@sveltejs/kit'
 import { AuthError, AuthUnavailable } from '@diehauswirtschaft/app-kit/oidc'
-import { pageTitles } from '../../lib/demo-navigation.js'
+import { pageTitles, tabs } from '../../lib/demo-navigation.js'
 import { getAuth } from '../../lib/server/auth.js'
 import { required } from '../../lib/server/sessions.js'
 
@@ -18,7 +18,7 @@ async function getSession(auth, request) {
   }
 }
 
-export async function load({ params, request, setHeaders }) {
+export async function load({ params, request, setHeaders, url }) {
   const pathname = `/${params.section ?? ''}`
   const pageTitle = pageTitles.get(pathname)
   if (!pageTitle) error(404, 'Seite nicht gefunden')
@@ -32,7 +32,11 @@ export async function load({ params, request, setHeaders }) {
     if (!session) redirect(303, '/auth/login')
     checkRole(session)
   }
-  return { pathname, pageTitle, isProtected, ssoEnabled: auth !== null,
+  const query = pathname === '/suche' ? (url.searchParams.get('q') ?? '').trim() : null
+  const term = query?.toLocaleLowerCase('de')
+  // The demo only searches the public navigation tabs, never protected content.
+  const results = term ? tabs.filter(({ label }) => label.toLocaleLowerCase('de').includes(term)) : []
+  return { pathname, pageTitle, isProtected, ssoEnabled: auth !== null, query, results,
     name: session?.identity.name ?? null, csrf: session?.csrf ?? null }
 }
 

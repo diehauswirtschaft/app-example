@@ -1,5 +1,6 @@
 <script>
   import AppHeader from '@diehauswirtschaft/app-kit/svelte/AppHeader.svelte'
+  import HeaderSearch from '@diehauswirtschaft/app-kit/svelte/HeaderSearch.svelte'
   import { appTitle, avatarLinks, tabs } from '../../lib/demo-navigation.js'
 
   let { data, form } = $props()
@@ -30,11 +31,27 @@
   <AppHeader title={appTitle} portalTarget="start" pathname={data.pathname}
     overviewActive={overview} profileActive={data.pathname === '/profil'}
     moduleNav={tabs} {avatarLinks} logoutFields={data.csrf === null ? undefined : { _csrf: data.csrf }}
-    authenticated={preview || data.name !== null} userName={preview ? 'Demo Person' : data.name ?? ''} />
+    authenticated={preview || data.name !== null} userName={preview ? 'Demo Person' : data.name ?? ''}>
+    {#snippet headerActions()}
+      <HeaderSearch label="Beispielseiten suchen" placeholder="Seiten suchen" action="/suche" value={data.query ?? ''} />
+    {/snippet}
+  </AppHeader>
 </div>
 <main id="inhalt" class="dhw-main">
   <h1>{data.pageTitle}</h1>
-  {#if data.name !== null}
+  {#if data.query !== null}
+    {#if !data.query}
+      <p>Gib einen Suchbegriff in der Kopfzeile ein und drücke Enter.</p>
+    {:else if data.results.length}
+      <ul>
+        {#each data.results as result (result.href)}
+          <li><a href={result.href}>{result.label}</a></li>
+        {/each}
+      </ul>
+    {:else}
+      <p>Keine Beispielseite gefunden.</p>
+    {/if}
+  {:else if data.name !== null}
     <p>Angemeldet als {data.name}.</p>
     {#if data.isProtected}
       <form method="POST">

@@ -44,6 +44,10 @@ APP_MODE=preview npm run dev -- --host 127.0.0.1 --strictPort
 
 Öffne <http://127.0.0.1:5173/>. Änderungen an `src/routes/[[section]]/+page.svelte` erscheinen beim Speichern im Browser. Einen separaten Build brauchst du erst zum Prüfen des Node-Builds: `npm run build`.
 
+### Suche in der Kopfzeile ausprobieren
+
+Beide Vorlagen setzen das app-kit-Suchfeld **Seiten suchen** direkt links neben den Avatar. Gib zum Beispiel „Projekte“ ein und drücke Enter. Die Suche durchsucht nur die öffentlichen Beispiel-Tabs. Der Self-Service-Workspace in [dHW Start](https://start.dhw.wien/) nutzt dasselbe Suchfeld, filtert seine Dienste aber schon beim Tippen.
+
 ## Gemeinsame Basisstile
 
 FastAPI lädt die Styles über `design_css()`. SvelteKit lädt `tokens.css`,
@@ -58,7 +62,7 @@ Wenn du kein SSO brauchst, kannst du ohne Keycloak, Secrets und Sitzungsdatenban
 
 ## Optional: dHW-Anmeldung für deine App einrichten
 
-1. Bitte die zuständige Administration um einen vertraulichen Keycloak-Client **für deine App**. Nutze die [Keycloak-Vorlage aus app-kit](https://github.com/diehauswirtschaft/app-kit/blob/34d4baa4d61a95131796e51312d15f5903c19b65/deploy/keycloak-web-client.template.json). Die Client-ID ist auch die Audience. Registriere exakt `<APP_ORIGIN>/auth/callback`. Keycloak muss die benötigten Realm-Rollen im Access-Token ausgeben.
+1. Bitte die zuständige Administration um einen vertraulichen Keycloak-Client **für deine App**. Nutze die [Keycloak-Vorlage aus app-kit](https://github.com/diehauswirtschaft/app-kit/blob/c3319b48363b9aede55f0da2cef0acc3741e372b/deploy/keycloak-web-client.template.json). Die Client-ID ist auch die Audience. Registriere exakt `<APP_ORIGIN>/auth/callback`. Keycloak muss die benötigten Realm-Rollen im Access-Token ausgeben.
 2. Setze die Werte aus [`.env.example`](.env.example) in der Prozessumgebung. Die App lädt keine `.env` automatisch. Setze `APP_MODE=sso` und `APP_ORIGIN` auf die exakte HTTPS-Origin. Für `npm start` muss `ORIGIN` denselben Wert haben. `OIDC_ADMISSION_ROLE` erlaubt die Anmeldung. `APP_PROTECTED_ROLE` erlaubt zusätzlich den Zugriff auf den Beispielbereich `/geschuetzt`.
 3. Lege Client-Secret und Sitzungsschlüssel in separaten privaten Dateien ab (`0400` oder `0600`). Setze nur die Dateipfade in der Umgebung. FastAPI erwartet einen Fernet-Schlüssel, SvelteKit einen 32-Byte-Base64url-Schlüssel. Halte den Sitzungsschlüssel bei einem Neustart stabil. Verwende nicht den Testclient oder den Sitzungsspeicher von `app-example` für deine App.
 4. Wähle einen Sitzungsspeicher und führe die Migration vor dem ersten Start aus. Die App legt beim Start kein Schema an.

@@ -12,12 +12,26 @@
   </style>
 </head>
 <body{% if demo_user %} class="preview"{% endif %}>
+  {% from 'header_search.html' import header_search %}
+  {% set header_actions %}{{ header_search('header-query', 'Beispielseiten suchen', action='/suche', placeholder='Seiten suchen', value=query or '') }}{% endset %}
   {% with user=user or demo_user %}
     {% include 'header.html' %}
   {% endwith %}
   <main id="inhalt" class="dhw-main">
     <h1>{{ page_title }}</h1>
-    {% if user %}
+    {% if query is not none %}
+      {% if not query %}
+        <p>Gib einen Suchbegriff in der Kopfzeile ein und drücke Enter.</p>
+      {% elif results %}
+        <ul>
+          {% for result in results %}
+            <li><a href="{{ result.href }}">{{ result.label }}</a></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>Keine Beispielseite gefunden.</p>
+      {% endif %}
+    {% elif user %}
       <p>Angemeldet als {{ user.name }}.</p>
       {% if protected %}
         <form action="/geschuetzt" method="post">

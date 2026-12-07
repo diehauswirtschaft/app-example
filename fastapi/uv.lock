@@ -219,8 +219,8 @@ postgres = [
 
 [package.metadata]
 requires-dist = [
-    { name = "dhw-app-kit", git = "https://github.com/diehauswirtschaft/app-kit.git?rev=34d4baa4d61a95131796e51312d15f5903c19b65" },
-    { name = "dhw-app-kit", extras = ["postgres"], marker = "extra == 'postgres'", git = "https://github.com/diehauswirtschaft/app-kit.git?rev=34d4baa4d61a95131796e51312d15f5903c19b65" },
+    { name = "dhw-app-kit", git = "https://github.com/diehauswirtschaft/app-kit.git?rev=c3319b48363b9aede55f0da2cef0acc3741e372b" },
+    { name = "dhw-app-kit", extras = ["postgres"], marker = "extra == 'postgres'", git = "https://github.com/diehauswirtschaft/app-kit.git?rev=c3319b48363b9aede55f0da2cef0acc3741e372b" },
     { name = "fastapi" },
     { name = "jinja2" },
     { name = "python-multipart" },
@@ -231,7 +231,7 @@ provides-extras = ["postgres"]
 [[package]]
 name = "dhw-app-kit"
 version = "0.1.0a9"
-source = { git = "https://github.com/diehauswirtschaft/app-kit.git?rev=34d4baa4d61a95131796e51312d15f5903c19b65#34d4baa4d61a95131796e51312d15f5903c19b65" }
+source = { git = "https://github.com/diehauswirtschaft/app-kit.git?rev=c3319b48363b9aede55f0da2cef0acc3741e372b#c3319b48363b9aede55f0da2cef0acc3741e372b" }
 dependencies = [
     { name = "authlib" },
     { name = "cryptography" },

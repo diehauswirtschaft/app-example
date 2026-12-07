@@ -22,7 +22,7 @@ AVATAR_LINKS = (
     {"href": "/hilfe", "label": "Hilfe"},
 )
 PAGE_TITLES = {item["href"]: item["label"] for item in (*TABS, *AVATAR_LINKS)}
-PAGE_TITLES["/geschuetzt"] = "Geschützter Bereich"
+PAGE_TITLES.update({"/geschuetzt": "Geschützter Bereich", "/suche": "Suche"})
 
 
 def local_auth():
@@ -97,8 +97,11 @@ async def page(request: Request):
         if user is None:
             return RedirectResponse("/auth/login", status_code=303, headers={"Cache-Control": "no-store"})
         check_protected_role(user)
+    query = request.query_params.get("q", "").strip() if pathname == "/suche" else None
+    # The demo only searches the public navigation tabs, never protected content.
+    results = [tab for tab in TABS if query.casefold() in tab["label"].casefold()] if query else []
     return HTMLResponse(views.get_template("index.html").render(
-        app_title=APP_TITLE, page_title=APP_TITLE if pathname == "/" else PAGE_TITLES[pathname],
+        query=query, results=results, app_title=APP_TITLE, page_title=APP_TITLE if pathname == "/" else PAGE_TITLES[pathname],
         user=user, csrf=request.state.csrf if user else "", sso_enabled=auth is not None,
         demo_user={"name": "Demo Person"} if auth is None else None,
         overview_active=pathname == "/", protected=protected,
