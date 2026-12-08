@@ -2,6 +2,16 @@
 
 Hier findest du zwei startfertige Vorlagen: [FastAPI](fastapi/) für Python und [SvelteKit](sveltekit/) für JavaScript. Wähle die Vorlage, die zu deiner App passt. Beide Vorlagen binden dieselbe festgelegte Version von app-kit ein. Du musst die Bibliothek nicht selbst einrichten. Die [app-kit-Dokumentation](https://github.com/diehauswirtschaft/app-kit#readme) erklärt die Basisstile, die Kopfzeile und die optionale Anmeldung mit einem dHW-Konto (SSO). Die [AGENTS.md](AGENTS.md) hält fest, welche Designvorgaben ein Coding-Agent beim Ableiten einer neuen App übernehmen soll.
 
+## Vorschau
+
+**SvelteKit im Hellmodus**
+
+![SvelteKit-Übersicht im Hellmodus mit Suchfeld links neben dem Avatar](docs/screenshots/sveltekit-hell.png)
+
+**FastAPI (Jinja) im Dunkelmodus**
+
+![FastAPI-Seite „Berichte“ im Dunkelmodus mit demselben Suchfeld in der Kopfzeile](docs/screenshots/fastapi-dunkel.png)
+
 ## 1. Eigenes Repo aus der Vorlage erstellen – kein Fork
 
 1. Öffne [diehauswirtschaft/app-example](https://github.com/diehauswirtschaft/app-example).
