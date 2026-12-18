@@ -1,6 +1,6 @@
 # App-Example für dHW Start
 
-Hier findest du zwei startfertige Vorlagen: [FastAPI](fastapi/) für Python und [SvelteKit](sveltekit/) für JavaScript. Wähle die Vorlage, die zu deiner App passt. Beide Vorlagen binden dieselbe festgelegte Version von app-kit ein. Du musst die Bibliothek nicht selbst einrichten. Die [app-kit-Dokumentation](https://github.com/diehauswirtschaft/app-kit#readme) erklärt die Basisstile, die Kopfzeile und die optionale Anmeldung mit einem dHW-Konto (SSO). Die [AGENTS.md](AGENTS.md) hält fest, welche Designvorgaben ein Coding-Agent beim Ableiten einer neuen App übernehmen soll.
+Hier findest du zwei startfertige Vorlagen: [FastAPI](fastapi/) für Python und [SvelteKit](sveltekit/) für JavaScript. Wähle die Vorlage, die zu deiner App passt. Beide Vorlagen binden dieselbe festgelegte Version von app-kit ein. Du musst die Bibliothek nicht selbst einrichten. Die [app-kit-Dokumentation](https://github.com/diehauswirtschaft/app-kit/tree/a445606695634d444f497f195b61242fd185bc25#readme) erklärt die Basisstile, die Kopfzeile und die optionale Anmeldung mit einem dHW-Konto (SSO). Die [AGENTS.md](AGENTS.md) hält fest, welche Designvorgaben ein Coding-Agent beim Ableiten einer neuen App übernehmen soll.
 
 ## Vorschau
 
@@ -72,7 +72,7 @@ Wenn du kein SSO brauchst, kannst du ohne Keycloak, Secrets und Sitzungsdatenban
 
 ## Optional: dHW-Anmeldung für deine App einrichten
 
-1. Bitte die zuständige Administration um einen vertraulichen Keycloak-Client **für deine App**. Nutze die [Keycloak-Vorlage aus app-kit](https://github.com/diehauswirtschaft/app-kit/blob/d136e4771666a444da36df095d81e50bee0918a4/deploy/keycloak-web-client.template.json). Die Client-ID ist auch die Audience. Registriere exakt `<APP_ORIGIN>/auth/callback`. Keycloak muss die benötigten Realm-Rollen im Access-Token ausgeben.
+1. Bitte die zuständige Administration um einen vertraulichen Keycloak-Client **für deine App**. Nutze die [Keycloak-Vorlage aus app-kit](https://github.com/diehauswirtschaft/app-kit/blob/a445606695634d444f497f195b61242fd185bc25/deploy/keycloak-web-client.template.json). Die Client-ID ist auch die Audience. Registriere exakt `<APP_ORIGIN>/auth/callback`. Keycloak muss die benötigten Realm-Rollen im Access-Token ausgeben.
 2. Setze die Werte aus [`.env.example`](.env.example) in der Prozessumgebung. Die App lädt keine `.env` automatisch. Setze `APP_MODE=sso` und `APP_ORIGIN` auf die exakte HTTPS-Origin. Für `npm start` muss `ORIGIN` denselben Wert haben. `OIDC_ADMISSION_ROLE` erlaubt die Anmeldung. `APP_PROTECTED_ROLE` erlaubt zusätzlich den Zugriff auf den Beispielbereich `/geschuetzt`.
 3. Lege Client-Secret und Sitzungsschlüssel in separaten privaten Dateien ab (`0400` oder `0600`). Setze nur die Dateipfade in der Umgebung. FastAPI erwartet einen Fernet-Schlüssel, SvelteKit einen 32-Byte-Base64url-Schlüssel. Halte den Sitzungsschlüssel bei einem Neustart stabil. Verwende nicht den Testclient oder den Sitzungsspeicher von `app-example` für deine App.
 4. Wähle einen Sitzungsspeicher und führe die Migration vor dem ersten Start aus. Die App legt beim Start kein Schema an.
@@ -93,6 +93,17 @@ Setze `SESSION_STORE=postgres`. Setze `SESSION_DATABASE_URL_FILE` auf eine priva
 - **SvelteKit:** `npm run migrate:sessions`
 
 Die [SSO-Referenzabnahme](docs/sso-abnahme.md) ist für die Wartung von `app-example`, nicht für den Einstieg in eine neue App. Für diese lokale Abnahme verwenden FastAPI und SvelteKit **denselben Testclient nacheinander**, aber getrennte Sitzungsschlüssel und Sitzungsspeicher.
+
+### Optional: Gremienzahl auf `/geschuetzt` (AP-10)
+
+**Standardmäßig ausgeschaltet.** Beide Vorlagen verwenden den Verzeichnisclient aus der oben verlinkten app-kit-Version. Der lokale Schalter erteilt keine Berechtigung. Aktiviere ihn erst, wenn die Administration den Token Exchange für deine App und den Zugriff auf die Member API freigegeben hat.
+
+1. Richte die Anmeldung mit `APP_MODE=sso` ein. Die Vorschau simuliert keinen Verzeichniszugriff.
+2. Setze `MEMBER_API_ORIGIN` auf die feste HTTPS-Origin des Dienstes, ohne Pfad, abschließenden Schrägstrich oder Query.
+3. Setze `APP_DIRECTORY_MODE=groups`. Ohne diese Variable oder mit `off` erhält die App kein Verzeichnisziel.
+4. Öffne `/geschuetzt` mit einem berechtigten Konto. Die Member API verlangt zusätzlich zur App-Berechtigung die Mitgliedsrolle `dhw-member-role`.
+
+Bei `GET /geschuetzt` prüft die App zuerst die Sitzung und `APP_PROTECTED_ROLE`. Dann liest sie serverseitig den Gremienkatalog (`dhw-member-api`, `directory:read`). Der Browser erhält nur die Anzahl oder einen Hinweis bei fehlendem Zugriff oder Ausfall. Die App ruft keine Mitgliederliste ab.
 
 ## App für Start vorschlagen
 
