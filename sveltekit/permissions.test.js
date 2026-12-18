@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { AuthError } from '@diehauswirtschaft/app-kit/oidc'
-import { getAuth } from './src/lib/server/auth.js'
+import { getAuth, getServices } from './src/lib/server/auth.js'
 import { actions, load } from './src/routes/[[section]]/+page.server.js'
 
 test('protected page and action require a session, role and valid action CSRF', async (t) => {
@@ -23,7 +23,9 @@ test('protected page and action require a session, role and valid action CSRF', 
     OIDC_SESSION_KEY_FILE: sessionKey, SESSION_STORE: 'sqlite',
     SESSION_SQLITE_PATH: join(dir, 'unused.sqlite3')
   })
+  delete process.env.APP_DIRECTORY_MODE
   const auth = getAuth()
+  assert.equal(getServices().directory, null)
   const read = () => load({
     params: { section: 'geschuetzt' }, request: new Request(`${origin}/geschuetzt`), setHeaders() {}
   })
@@ -39,7 +41,9 @@ test('protected page and action require a session, role and valid action CSRF', 
   await assert.rejects(read, { status: 403 })
   await assert.rejects(() => write('form-value'), { status: 403 })
   session.identity.roles.add('app-action')
-  assert.equal((await read()).isProtected, true)
+  const page = await read()
+  assert.equal(page.isProtected, true)
+  assert.equal(page.groupSummary, undefined)
   auth.requireCsrf = (_request, value, expected) => {
     assert.equal(expected, session.csrf)
     if (value !== expected) throw new AuthError()

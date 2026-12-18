@@ -3,6 +3,11 @@ import test from 'node:test'
 import { load } from './src/routes/[[section]]/+page.server.js'
 
 process.env.APP_MODE = 'preview'
+process.env.APP_DIRECTORY_MODE = 'off'
+
+test('preview never exposes the protected page', async () => {
+  await assert.rejects(load({ params: { section: 'geschuetzt' }, setHeaders() {} }), { status: 404 })
+})
 
 function search(query) {
   const url = new URL('http://localhost/suche')
