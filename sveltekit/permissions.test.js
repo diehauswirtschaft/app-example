@@ -7,6 +7,7 @@ import test from 'node:test'
 import { AuthError } from '@diehauswirtschaft/app-kit/oidc'
 import { getAuth, getServices } from './src/lib/server/auth.js'
 import { actions, load } from './src/routes/[[section]]/+page.server.js'
+import { GET } from './src/routes/auth/[action]/+server.js'
 
 test('protected page and action require a session, role and valid action CSRF', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'sso-reference-'))
@@ -34,7 +35,12 @@ test('protected page and action require a session, role and valid action CSRF', 
     request: new Request(`${origin}/geschuetzt`, { method: 'POST', body: new URLSearchParams({ _csrf: value }) })
   })
   auth.authenticate = async () => null
-  await assert.rejects(read, { status: 303, location: '/auth/login' })
+  await assert.rejects(read, { status: 303, location: '/auth/login?bereich=geschuetzt' })
+  const login = t.mock.method(auth, 'loginResponse', async () => new Response())
+  for (const [query, expected] of [['?bereich=geschuetzt', '/geschuetzt'], ['?next=//other.example', '/'], ['', '/']]) {
+    await GET({ params: { action: 'login' }, request: new Request(`${origin}/auth/login${query}`) })
+    assert.deepEqual(login.mock.calls.at(-1).arguments, [{ returnTo: expected }])
+  }
   await assert.rejects(() => write('form-value'), { status: 401 })
   const session = { identity: { name: 'Beispiel', roles: new Set(['app-entry']) }, csrf: 'form-value' }
   auth.authenticate = async () => session

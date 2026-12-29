@@ -5,6 +5,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
+from fastapi.responses import Response
 from fastapi.testclient import TestClient
 
 from app_kit.auth import AuthError
@@ -32,7 +33,13 @@ class ProtectedRouteTests(unittest.TestCase):
 
         with patch.object(main, "auth", auth), patch.object(main, "protected_role", "app-action"):
             auth.authenticate.return_value = None
-            self.assertEqual(client.get(action, follow_redirects=False).status_code, 303)
+            start = client.get(action, follow_redirects=False)
+            self.assertEqual(start.status_code, 303)
+            self.assertEqual(start.headers["location"], "/auth/login?bereich=geschuetzt")
+            auth.login = AsyncMock(return_value=Response(status_code=303))
+            for query, expected in (("?bereich=geschuetzt", action), ("?next=//other.example", "/"), ("", "/")):
+                client.get("/auth/login" + query, follow_redirects=False)
+                self.assertEqual(auth.login.await_args.kwargs, {"return_to": expected})
             self.assertEqual(client.post(action, data={"_csrf": "form-value"}).status_code, 401)
             auth.authenticate.side_effect = authenticate_without_role
             self.assertEqual(client.get(action).status_code, 403)

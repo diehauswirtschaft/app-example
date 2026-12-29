@@ -127,7 +127,7 @@ async def page(request: Request):
         if auth is None:
             raise HTTPException(404)
         if user is None:
-            return RedirectResponse("/auth/login", status_code=303, headers={"Cache-Control": "no-store"})
+            return RedirectResponse("/auth/login?bereich=geschuetzt", status_code=303, headers={"Cache-Control": "no-store"})
         check_protected_role(user)
         # AP-01/AP-09: use the authenticated request only after authorization; never render the list.
         if directory is not None and request.method == "GET":
@@ -168,7 +168,10 @@ async def protected_action(request: Request, csrf: str = Form(alias="_csrf")):
 async def login(request: Request):
     if auth is None:
         raise HTTPException(404)
-    return await auth.login(request)
+    # AP-01: select a known page, never forward an arbitrary URL. The page
+    # checks the role again after the successful login.
+    target = "/geschuetzt" if request.query_params.get("bereich") == "geschuetzt" else "/"
+    return await auth.login(request, return_to=target)
 
 
 @app.get("/auth/callback")

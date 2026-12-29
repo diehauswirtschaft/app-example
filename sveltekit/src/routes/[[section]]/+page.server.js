@@ -48,7 +48,7 @@ export async function load({ params, request, setHeaders, url }) {
   const session = await getSession(auth, request)
   let summary
   if (isProtected) {
-    if (!session) redirect(303, '/auth/login')
+    if (!session) redirect(303, '/auth/login?bereich=geschuetzt')
     checkRole(session)
     // AP-01/AP-09: load also runs after POST. Only an authorized GET may read the catalogue.
     if (directory && request.method === 'GET') summary = await groupSummary(directory, request)
