@@ -5,8 +5,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { AuthError } from '@diehauswirtschaft/app-kit/oidc'
-import { getAuth } from './src/lib/server/auth.js'
+import { getAuth, getServices } from './src/lib/server/auth.js'
 import { actions, load } from './src/routes/[[section]]/+page.server.js'
+import { GET } from './src/routes/auth/[action]/+server.js'
 
 test('protected page and action require a session, role and valid action CSRF', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'sso-reference-'))
@@ -23,7 +24,9 @@ test('protected page and action require a session, role and valid action CSRF', 
     OIDC_SESSION_KEY_FILE: sessionKey, SESSION_STORE: 'sqlite',
     SESSION_SQLITE_PATH: join(dir, 'unused.sqlite3')
   })
+  delete process.env.APP_DIRECTORY_MODE
   const auth = getAuth()
+  assert.equal(getServices().directory, null)
   const read = () => load({
     params: { section: 'geschuetzt' }, request: new Request(`${origin}/geschuetzt`), setHeaders() {}
   })
@@ -32,14 +35,21 @@ test('protected page and action require a session, role and valid action CSRF', 
     request: new Request(`${origin}/geschuetzt`, { method: 'POST', body: new URLSearchParams({ _csrf: value }) })
   })
   auth.authenticate = async () => null
-  await assert.rejects(read, { status: 303, location: '/auth/login' })
+  await assert.rejects(read, { status: 303, location: '/auth/login?bereich=geschuetzt' })
+  const login = t.mock.method(auth, 'loginResponse', async () => new Response())
+  for (const [query, expected] of [['?bereich=geschuetzt', '/geschuetzt'], ['?next=//other.example', '/'], ['', '/']]) {
+    await GET({ params: { action: 'login' }, request: new Request(`${origin}/auth/login${query}`) })
+    assert.deepEqual(login.mock.calls.at(-1).arguments, [{ returnTo: expected }])
+  }
   await assert.rejects(() => write('form-value'), { status: 401 })
   const session = { identity: { name: 'Beispiel', roles: new Set(['app-entry']) }, csrf: 'form-value' }
   auth.authenticate = async () => session
   await assert.rejects(read, { status: 403 })
   await assert.rejects(() => write('form-value'), { status: 403 })
   session.identity.roles.add('app-action')
-  assert.equal((await read()).isProtected, true)
+  const page = await read()
+  assert.equal(page.isProtected, true)
+  assert.equal(page.groupSummary, undefined)
   auth.requireCsrf = (_request, value, expected) => {
     assert.equal(expected, session.csrf)
     if (value !== expected) throw new AuthError()

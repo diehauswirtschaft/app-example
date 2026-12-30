@@ -12,7 +12,11 @@ export async function GET({ params, request }) {
   const auth = getAuth()
   if (!auth || !['login', 'callback'].includes(params.action)) error(404)
   try {
-    return await (params.action === 'login' ? auth.loginResponse() : auth.callbackResponse(request))
+    if (params.action === 'callback') return await auth.callbackResponse(request)
+    // AP-01: choose a known page, never forward an arbitrary URL. The page
+    // checks the role again after the successful login.
+    const returnTo = new URL(request.url).searchParams.get('bereich') === 'geschuetzt' ? '/geschuetzt' : '/'
+    return await auth.loginResponse({ returnTo })
   } catch (cause) {
     fail(cause)
   }

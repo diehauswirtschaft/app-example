@@ -34,6 +34,7 @@
     {% elif user %}
       <p>Angemeldet als {{ user.name }}.</p>
       {% if protected %}
+        {% if group_summary %}<p>{{ group_summary }}</p>{% endif %}
         <form action="/geschuetzt" method="post">
           <input type="hidden" name="_csrf" value="{{ csrf }}">
           <button type="submit">Geschützte Aktion ausführen</button>

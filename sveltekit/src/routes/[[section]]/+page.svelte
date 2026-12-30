@@ -54,6 +54,7 @@
   {:else if data.name !== null}
     <p>Angemeldet als {data.name}.</p>
     {#if data.isProtected}
+      {#if data.groupSummary}<p>{data.groupSummary}</p>{/if}
       <form method="POST">
         <input type="hidden" name="_csrf" value={data.csrf} />
         <button type="submit">Geschützte Aktion ausführen</button>
